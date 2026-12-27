@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+
+{% block title %}Document Vault | DocVault AI{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1>Document Vault</h1>
+      <p class="page-subtitle">
+        Tenant-isolated documents scoped to your authorized departments. Uploads process asynchronously via Celery &amp; Redis.
+      </p>
+    </div>
+    <a href="{% url 'chat_workspace' %}" class="btn btn-primary">Ask Knowledge Base</a>
+  </div>
+
+  <div class="grid-2" style="grid-template-columns:minmax(0,360px) minmax(0,1fr);align-items:start;">
+    <section class="card" aria-labelledby="upload-heading">
+      <h2 id="upload-heading" style="margin-top:0;">Upload &amp; Tag Document</h2>
+
+      {% if user.can_upload_documents and form %}
+        <form method="post" enctype="multipart/form-data" class="form-stack">
+          {% csrf_token %}
+          {% if form.non_field_errors %}
+            <div class="alert alert-error" role="alert">{{ form.non_field_errors }}</div>
+          {% endif %}
+
+          <div class="field">
+            <label for="{{ form.title.id_for_label }}">Document Title</label>
+            <span id="title-hint" class="field-hint">Shown inline in RAG citations (e.g. [Title, p. 2]).</span>
+            {{ form.title }}
+            {% if form.title.errors %}
+              <div class="alert alert-error" role="alert">{{ form.title.errors }}</div>
+            {% endif %}
+          </div>
+
+          <div class="field">
+            <label for="{{ form.file.id_for_label }}">Document Payload (.pdf or .md)</label>
+            <span id="file-hint" class="field-hint">Max 20 MB. MIME headers and magic bytes are validated before ingestion.</span>
+            {{ form.file }}
+            {% if form.file.errors %}
+              <div class="alert alert-error" role="alert">{{ form.file.errors }}</div>
+            {% endif %}
+          </div>
+
+          <fieldset style="border:1px solid var(--border-subtle);border-radius:var(--radius-sm);padding:0.75rem;">
+            <legend style="font-weight:600;font-size:0.9rem;padding:0 0.3rem;">Allowed Departments (RBAC)</legend>
+            <div class="checkbox-grid">
+              {{ form.allowed_departments }}
+            </div>
+            {% if form.allowed_departments.errors %}
+              <div class="alert alert-error" role="alert">{{ form.allowed_departments.errors }}</div>
+            {% endif %}
+          </fieldset>
+
+          <button type="submit" class="btn btn-primary">Queue Async Ingestion</button>
+        </form>
+      {% else %}
+        <div class="alert alert-info">
+          <strong>Read-Only Access:</strong> Your role (<strong>{{ user.role_label }}</strong>) cannot upload or modify documents.
+          Switch to <strong>Finance Admin</strong> to test asynchronous PDF/Markdown ingestion.
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="card" aria-labelledby="vault-table-caption">
+      <div
+        id="documents-table-region"
+        tabindex="0"
+        role="region"
+        aria-labelledby="vault-table-caption"
+        class="table-wrapper"
+        hx-get="{% url 'document_status_partial' %}"
+        hx-trigger="{% if has_active_jobs %}every 2s{% else %}every 15s{% endif %}"
+        hx-swap="innerHTML">
+        {% include 'documents/partials/document_rows.html' %}
+      </div>
+    </section>
+  </div>
+{% endblock %}

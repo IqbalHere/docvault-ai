@@ -1,0 +1,73 @@
+<table class="responsive-table">
+  <caption id="vault-table-caption">
+    Authorized Organization Documents ({{ documents|length }})
+    {% if has_active_jobs %}
+      <span class="badge badge-indexing" style="margin-left:0.5rem;">Live Polling Active</span>
+    {% endif %}
+  </caption>
+  <thead>
+    <tr>
+      <th scope="col">Title</th>
+      <th scope="col">Departments</th>
+      <th scope="col">Status</th>
+      <th scope="col">Pages / Chunks</th>
+      <th scope="col">Uploaded</th>
+      <th scope="col">Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for doc in documents %}
+      <tr>
+        <th scope="row">
+          <div>{{ doc.title }}</div>
+          {% if doc.original_filename %}
+            <div class="muted mono" style="font-size:0.78rem;font-weight:400;">{{ doc.original_filename }}</div>
+          {% endif %}
+        </th>
+        <td data-label="Departments">
+          <div style="display:flex;flex-wrap:wrap;gap:0.25rem;">
+            {% for dept in doc.allowed_departments.all %}
+              <span class="badge badge-dept">{{ dept.name }}</span>
+            {% endfor %}
+          </div>
+        </td>
+        <td data-label="Status">
+          <span class="badge badge-{{ doc.status }}">{{ doc.status|upper }}</span>
+          {% if doc.status == 'failed' and doc.error_message %}
+            <div class="muted" style="font-size:0.78rem;color:var(--danger);margin-top:0.25rem;">
+              {{ doc.error_message|truncatechars:120 }}
+            </div>
+          {% endif %}
+        </td>
+        <td data-label="Pages / Chunks">
+          {{ doc.page_count }}p / {{ doc.chunk_count }}c
+        </td>
+        <td data-label="Uploaded">
+          {{ doc.created_at|date:"Y-m-d H:i" }}
+        </td>
+        <td data-label="Actions">
+          {% if user.can_upload_documents %}
+            <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
+              {% if doc.status == 'failed' %}
+                <form method="post" action="{% url 'retry_document' doc.id %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-secondary">Retry</button>
+                </form>
+              {% endif %}
+              <form method="post" action="{% url 'delete_document' doc.id %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-danger-soft">Delete</button>
+              </form>
+            </div>
+          {% else %}
+            <span class="muted" style="font-size:0.8rem;">Read-only</span>
+          {% endif %}
+        </td>
+      </tr>
+    {% empty %}
+      <tr>
+        <td colspan="6" class="muted">No authorized documents found for your department clearance.</td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
