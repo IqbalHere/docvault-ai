@@ -1,0 +1,88 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="htmx-config" content='{"includeIndicatorStyles":false}'>
+  <title>{% block title %}DocVault AI{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script defer src="{% static 'vendor/htmx.min.js' %}"></script>
+  <script defer src="{% static 'js/app.js' %}"></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="{% url 'landing_page' %}" class="brand-link">
+        <span class="brand-mark" aria-hidden="true">DV</span>
+        <span>DocVault AI</span>
+      </a>
+
+      <nav aria-label="Primary">
+        <ul class="nav-list">
+          <li>
+            <a class="nav-link" href="{% url 'landing_page' %}" {% if request.resolver_match.url_name == 'landing_page' %}aria-current="page"{% endif %}>
+              Overview
+            </a>
+          </li>
+          {% if user.is_authenticated %}
+            <li>
+              <a class="nav-link" href="{% url 'chat_workspace' %}" {% if request.resolver_match.url_name == 'chat_workspace' %}aria-current="page"{% endif %}>
+                RAG Workspace
+              </a>
+            </li>
+            <li>
+              <a class="nav-link" href="{% url 'document_list' %}" {% if request.resolver_match.url_name == 'document_list' %}aria-current="page"{% endif %}>
+                Document Vault
+              </a>
+            </li>
+            {% if user.can_view_evals %}
+              <li>
+                <a class="nav-link" href="{% url 'eval_dashboard' %}" {% if request.resolver_match.url_name == 'eval_dashboard' %}aria-current="page"{% endif %}>
+                  Evals &amp; Audit
+                </a>
+              </li>
+            {% endif %}
+          {% endif %}
+        </ul>
+      </nav>
+
+      <div class="user-pill-group">
+        {% if user.is_authenticated %}
+          <div class="identity-chip">
+            <span>{{ user.username }}</span>
+            {% if user.organization %}
+              <span class="muted">({{ user.organization.name }})</span>
+            {% endif %}
+            <span class="role-tag">{{ user.role_label }}</span>
+          </div>
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-light">Sign Out</button>
+          </form>
+        {% else %}
+          <a href="{% url 'login' %}" class="btn btn-sm btn-outline-light">Sign In</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1" class="main-shell">
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }}" role="status">
+          {{ message }}
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    DocVault AI — Multi-Tenant Permission-Aware Enterprise RAG · PostgreSQL pgvector + Full-Text RRF · Celery Async Ingestion
+  </footer>
+</body>
+</html>

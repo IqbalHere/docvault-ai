@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+
+{% block title %}Sign In | DocVault AI{% endblock %}
+
+{% block content %}
+  <div style="max-width:460px;margin:1.5rem auto;">
+    <div class="card">
+      <h1 style="margin-top:0;">Sign In to DocVault AI</h1>
+      <p class="muted">Use your organization credentials or return to the 1-Click Demo workspace.</p>
+
+      {% if error %}
+        <div class="alert alert-error" role="alert">{{ error }}</div>
+      {% endif %}
+
+      <form method="post" class="form-stack">
+        {% csrf_token %}
+        <div class="field">
+          <label for="id_username">Username</label>
+          <input id="id_username" name="username" type="text" class="form-input" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="id_password">Password</label>
+          <input id="id_password" name="password" type="password" class="form-input" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Sign In</button>
+      </form>
+
+      <hr style="border:0;border-top:1px solid var(--border-subtle);margin:1.25rem 0;">
+      <p class="muted" style="font-size:0.86rem;margin-bottom:0.65rem;">Quick Demo Access:</p>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+        <form method="post" action="{% url 'demo_login' 'finance-admin' %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-secondary">Finance Admin</button>
+        </form>
+        <form method="post" action="{% url 'demo_login' 'engineering-intern' %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-secondary">Engineering Intern</button>
+        </form>
+      </div>
+    </div>
+  </div>
+{% endblock %}

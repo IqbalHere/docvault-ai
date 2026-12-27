@@ -1,0 +1,32 @@
+<div class="feedback-group">
+  <form
+    method="post"
+    action="{% url 'submit_feedback' log.id %}"
+    hx-post="{% url 'submit_feedback' log.id %}"
+    hx-target="#feedback-log-{{ log.id }}"
+    hx-swap="innerHTML">
+    {% csrf_token %}
+    <input type="hidden" name="feedback" value="1">
+    <button
+      type="submit"
+      class="feedback-btn feedback-up"
+      aria-pressed="{% if log.feedback == 1 %}true{% else %}false{% endif %}">
+      +1
+    </button>
+  </form>
+  <form
+    method="post"
+    action="{% url 'submit_feedback' log.id %}"
+    hx-post="{% url 'submit_feedback' log.id %}"
+    hx-target="#feedback-log-{{ log.id }}"
+    hx-swap="innerHTML">
+    {% csrf_token %}
+    <input type="hidden" name="feedback" value="-1">
+    <button
+      type="submit"
+      class="feedback-btn feedback-down"
+      aria-pressed="{% if log.feedback == -1 %}true{% else %}false{% endif %}">
+      -1
+    </button>
+  </form>
+</div>

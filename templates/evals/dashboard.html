@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+
+{% block title %}Evaluation &amp; Observability | DocVault AI{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1>RAG Evaluation &amp; Observability</h1>
+      <p class="page-subtitle">
+        Real-time query latency, token expenditure, user feedback telemetry, and Golden Set Recall@5 benchmarks.
+      </p>
+    </div>
+  </div>
+
+  <section aria-label="Macro KPI metrics" class="grid-4 mb-md">
+    <article class="kpi-card">
+      <div class="kpi-label">Query Throughput</div>
+      <div class="kpi-value">{{ total_queries }}</div>
+      <div class="kpi-meta">Logged tenant queries</div>
+    </article>
+    <article class="kpi-card">
+      <div class="kpi-label">Latency Profile</div>
+      <div class="kpi-value">{{ avg_latency_ms }} ms</div>
+      <div class="kpi-meta">Avg TTFT: {{ avg_ttft_ms }} ms · P95: {{ p95_latency_ms }} ms</div>
+    </article>
+    <article class="kpi-card">
+      <div class="kpi-label">Token Expenditure</div>
+      <div class="kpi-value">{{ total_tokens }}</div>
+      <div class="kpi-meta">
+        Feedback:
+        {% if positive_ratio is not None %}
+          {{ positive_ratio }}% positive ({{ positive_count }}/{{ positive_count|add:negative_count }})
+        {% else %}
+          No ratings yet
+        {% endif %}
+      </div>
+    </article>
+    <article class="kpi-card">
+      <div class="kpi-label">Golden Set Recall@5</div>
+      <div class="kpi-value">
+        {% if latest_eval %}{{ latest_eval.recall_at_5|floatformat:1 }}%{% else %}&mdash;{% endif %}
+      </div>
+      <div class="kpi-meta">
+        {% if latest_eval %}
+          RBAC Pass: {{ latest_eval.rbac_pass_rate|floatformat:0 }}% ({{ latest_eval.total_queries }} queries)
+        {% else %}
+          Run python manage.py run_evals
+        {% endif %}
+      </div>
+    </article>
+  </section>
+
+  {% if eval_history %}
+    <section class="card mb-md" aria-labelledby="eval-runs-caption">
+      <div tabindex="0" role="region" aria-labelledby="eval-runs-caption" class="table-wrapper">
+        <table class="responsive-table">
+          <caption id="eval-runs-caption">Golden Evaluation Benchmark Runs</caption>
+          <thead>
+            <tr>
+              <th scope="col">Executed At</th>
+              <th scope="col">Queries</th>
+              <th scope="col">Recall@5</th>
+              <th scope="col">RBAC Enforcement</th>
+              <th scope="col">Avg Latency</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for run in eval_history %}
+              <tr>
+                <th scope="row">{{ run.created_at|date:"Y-m-d H:i:s" }}</th>
+                <td data-label="Queries">{{ run.total_queries }}</td>
+                <td data-label="Recall@5">
+                  <span class="badge {% if run.recall_at_5 >= 85 %}badge-ready{% else %}badge-failed{% endif %}">
+                    {{ run.recall_at_5|floatformat:1 }}%
+                  </span>
+                </td>
+                <td data-label="RBAC Enforcement">
+                  <span class="badge {% if run.rbac_pass_rate == 100 %}badge-ready{% else %}badge-failed{% endif %}">
+                    {{ run.rbac_pass_rate|floatformat:1 }}%
+                  </span>
+                </td>
+                <td data-label="Avg Latency" class="mono">{{ run.avg_latency_ms|floatformat:0 }} ms</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="card" aria-labelledby="audit-log-caption">
+    <form method="get" class="mb-md" style="display:flex;flex-wrap:wrap;gap:0.65rem;align-items:end;">
+      <div class="field" style="flex:1;min-width:220px;">
+        <label for="audit-search">Filter Audit Log</label>
+        <input id="audit-search" type="search" name="q" value="{{ search_q }}" class="form-input" placeholder="Search question or answer text...">
+      </div>
+      <div class="field">
+        <label for="feedback-select">Feedback</label>
+        <select id="feedback-select" name="feedback" class="form-input">
+          <option value="all" {% if feedback_filter == 'all' %}selected{% endif %}>All</option>
+          <option value="1" {% if feedback_filter == '1' %}selected{% endif %}>Positive (+1)</option>
+          <option value="-1" {% if feedback_filter == '-1' %}selected{% endif %}>Negative (-1)</option>
+          <option value="unrated" {% if feedback_filter == 'unrated' %}selected{% endif %}>Unrated</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary">Apply Filter</button>
+    </form>
+
+    <div tabindex="0" role="region" aria-labelledby="audit-log-caption" class="table-wrapper">
+      <table class="responsive-table">
+        <caption id="audit-log-caption">Interactive Query Audit Log</caption>
+        <thead>
+          <tr>
+            <th scope="col">Timestamp</th>
+            <th scope="col">User / Role</th>
+            <th scope="col">Question &amp; Answer</th>
+            <th scope="col">Citations</th>
+            <th scope="col">Latency / Tokens</th>
+            <th scope="col">Feedback</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in logs %}
+            <tr>
+              <th scope="row" class="mono" style="white-space:nowrap;">{{ log.created_at|date:"Y-m-d H:i" }}</th>
+              <td data-label="User">
+                {% if log.user %}
+                  <div>{{ log.user.username }}</div>
+                  <div class="muted" style="font-size:0.78rem;">{{ log.user.role_label }}</div>
+                {% else %}
+                  <span class="muted">System</span>
+                {% endif %}
+              </td>
+              <td data-label="Question & Answer">
+                <div style="font-weight:600;">{{ log.question|truncatechars:140 }}</div>
+                <div class="muted" style="font-size:0.83rem;margin-top:0.2rem;">{{ log.answer|truncatechars:180 }}</div>
+              </td>
+              <td data-label="Citations" class="mono">{{ log.cited_chunk_ids|length }}</td>
+              <td data-label="Latency / Tokens" class="mono">
+                {{ log.latency_ms }} ms<br>
+                <span class="muted">{{ log.tokens_used }} tok</span>
+              </td>
+              <td data-label="Feedback">
+                <div id="feedback-log-{{ log.id }}">
+                  {% include 'evals/partials/feedback_controls.html' with log=log %}
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="6" class="muted">No query audit records match your filter.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+
+{% block title %}DocVault AI — Permission-Aware Enterprise RAG{% endblock %}
+
+{% block content %}
+  <section class="hero-panel">
+    <span class="hero-eyebrow">Zero-Trust Multi-Tenant RAG</span>
+    <h1>Enterprise Knowledge Search Without Cross-Department Leaks</h1>
+    <p class="hero-lead">
+      DocVault AI enforces tenant and department Role-Based Access Control (RBAC) directly at the
+      PostgreSQL SQL layer before dense vector (pgvector HNSW) and full-text (GIN) rankings are fused
+      with Reciprocal Rank Fusion and streamed with clickable page citations.
+    </p>
+
+    {% if user.is_authenticated %}
+      <div class="user-pill-group">
+        <a href="{% url 'chat_workspace' %}" class="btn btn-primary">Open RAG Workspace</a>
+        <a href="{% url 'document_list' %}" class="btn btn-outline-light">Open Document Vault</a>
+        {% if user.can_view_evals %}
+          <a href="{% url 'eval_dashboard' %}" class="btn btn-outline-light">View Evals &amp; Audit</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
+
+  <section aria-labelledby="demo-heading" class="mb-md">
+    <div class="page-header">
+      <div>
+        <h2 id="demo-heading" style="margin:0;">1-Click RBAC Comparison Demo</h2>
+        <p class="page-subtitle">
+          Evaluate tenant and department isolation immediately without registration ({{ demo_rate_limit }} queries/hour demo protection active).
+        </p>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <article class="card demo-card">
+        <div>
+          <span class="badge badge-dept">Department Lead · Finance &amp; Executive</span>
+          <h3 class="mt-sm">Try as Finance Admin</h3>
+          <p class="muted">
+            Accesses <strong>General Handbooks</strong>, <strong>Financial Audit Controls</strong>, and
+            <strong>Restricted Q4 Executive Compensation Reports</strong>. Permitted to upload and tag new documents.
+          </p>
+          <p class="muted" style="font-size:0.85rem;">
+            Try asking: <em>&ldquo;Who receives Executive Compensation Bonuses and what is the cap for REIMB-CAP-15000?&rdquo;</em>
+          </p>
+        </div>
+        <form method="post" action="{% url 'demo_login' 'finance-admin' %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary">Try as Finance Admin</button>
+        </form>
+      </article>
+
+      <article class="card demo-card demo-card-intern">
+        <div>
+          <span class="badge badge-dept">Standard Employee · Engineering Only</span>
+          <h3 class="mt-sm">Try as Engineering Intern</h3>
+          <p class="muted">
+            Accesses <strong>General Handbooks</strong> and <strong>Engineering Runbooks</strong> only.
+            Zero access to restricted Finance or Executive Compensation chunks at the SQL layer; read-only document vault.
+          </p>
+          <p class="muted" style="font-size:0.85rem;">
+            Try asking: <em>&ldquo;What is SEC-INC-P1?&rdquo;</em> vs <em>&ldquo;Who receives Executive Compensation Bonuses?&rdquo;</em>
+          </p>
+        </div>
+        <form method="post" action="{% url 'demo_login' 'engineering-intern' %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-secondary">Try as Engineering Intern</button>
+        </form>
+      </article>
+    </div>
+  </section>
+
+  <section aria-labelledby="arch-heading" class="card">
+    <h2 id="arch-heading" style="margin-top:0;">Core Architecture Highlights</h2>
+    <div class="grid-4 mt-md">
+      <div class="kpi-card">
+        <div class="kpi-label">Access Control</div>
+        <div class="kpi-value" style="font-size:1.2rem;">SQL Pre-Filtered</div>
+        <p class="kpi-meta">Organization &amp; department M2M filters execute before vector/FTS scoring.</p>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Hybrid Retrieval</div>
+        <div class="kpi-value" style="font-size:1.2rem;">HNSW + GIN RRF</div>
+        <p class="kpi-meta">1536-d cosine distance fused with PostgreSQL SearchVector (k=60).</p>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Async Ingestion</div>
+        <div class="kpi-value" style="font-size:1.2rem;">Celery + HTMX</div>
+        <p class="kpi-meta">PDF/MD extraction, 500-token recursive chunks, live Pending &rarr; Ready badges.</p>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Observability</div>
+        <div class="kpi-value" style="font-size:1.2rem;">SSE + /evals</div>
+        <p class="kpi-meta">Token streaming, clickable citation drawer, QueryLog telemetry &amp; Recall@5.</p>
+      </div>
+    </div>
+  </section>
+{% endblock %}
